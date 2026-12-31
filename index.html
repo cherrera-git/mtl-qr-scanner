@@ -275,6 +275,105 @@
       color: #062e1b;
     }
 
+    .cam-confirm-btn {
+      width: 100%;
+      min-height: 56px;
+      padding: 8px 12px;
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      text-align: left;
+      transition: background 0.12s, transform 0.08s, border-color 0.12s;
+    }
+
+    .cam-confirm-btn.idle {
+      background: #1e293b;
+      color: #94a3b8;
+      border: 1.5px dashed #334155;
+      cursor: default;
+    }
+
+    .cam-confirm-btn.theme-item {
+      background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+      color: #ffffff;
+      box-shadow: 0 4px 12px rgba(16, 185, 129, 0.35);
+    }
+
+    .cam-confirm-btn.theme-shelf {
+      background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%);
+      color: #ffffff;
+      box-shadow: 0 4px 12px rgba(37, 99, 235, 0.35);
+    }
+
+    .cam-confirm-btn.theme-switch {
+      background: linear-gradient(135deg, #0284c7 0%, #0369a1 100%);
+      color: #ffffff;
+      box-shadow: 0 4px 12px rgba(2, 132, 199, 0.35);
+    }
+
+    .cam-confirm-btn.theme-warn {
+      background: linear-gradient(135deg, #d97706 0%, #b45309 100%);
+      color: #ffffff;
+    }
+
+    .cam-confirm-btn.theme-done {
+      background: #1e293b;
+      color: #cbd5e1;
+      border: 1.5px solid #43e97b;
+    }
+
+    .cam-confirm-btn.theme-flash {
+      background: #16a34a;
+      color: #ffffff;
+    }
+
+    .cam-confirm-main {
+      min-width: 0;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .cam-confirm-title {
+      font-size: 14px;
+      font-weight: 800;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .cam-confirm-sub {
+      font-size: 11.5px;
+      font-weight: 500;
+      opacity: 0.92;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .cam-confirm-cta {
+      flex-shrink: 0;
+      padding: 6px 11px;
+      border-radius: 999px;
+      font-size: 12.5px;
+      font-weight: 800;
+      background: rgba(255, 255, 255, 0.22);
+      color: #ffffff;
+    }
+
+    .photo-confirm-card {
+      display: none;
+      background: #f0fdf4;
+      border: 2px solid #10b981;
+      border-radius: 10px;
+      padding: 10px;
+      flex-direction: column;
+      gap: 8px;
+    }
+
     /* CLEAN INPUT CARD */
     .card {
       background: #ffffff;
@@ -523,7 +622,8 @@
     <div id="liveCamCard" class="live-cam-card">
       <div class="live-cam-bar">
         <span style="font-size:13px; font-weight:700; color:#38f9d7;">📷 Live Macro Camera</span>
-        <div style="display:flex; gap:5px;">
+        <div style="display:flex; gap:5px; flex-wrap:wrap;">
+          <button type="button" id="camModeBtn" class="zoom-pill active" onclick="toggleCamConfirmMode()" title="Require tap to confirm detected QR">👆 Confirm</button>
           <button type="button" id="torchBtn" class="zoom-pill" onclick="toggleTorch()" style="display:none;">🔦 Light</button>
           <button type="button" class="zoom-pill" onclick="triggerMacroPhotoFallback()">📸 Photo</button>
           <button type="button" class="zoom-pill" onclick="stopLiveCamera()">✖ Hide</button>
@@ -535,6 +635,13 @@
         <canvas id="trackOverlay"></canvas>
         <div id="focusRing" class="focus-ring"></div>
       </div>
+      <button type="button" id="camConfirmBtn" class="cam-confirm-btn idle" onclick="confirmLatchedCameraQr()" disabled>
+        <div class="cam-confirm-main">
+          <div id="camConfirmTitle" class="cam-confirm-title">🎯 Aim reticle at a QR code</div>
+          <div id="camConfirmSub" class="cam-confirm-sub">Center QR will highlight green — tap here to confirm</div>
+        </div>
+        <span id="camConfirmCta" class="cam-confirm-cta" style="display:none;">Confirm ✓</span>
+      </button>
       <div class="zoom-pills">
         <button type="button" class="zoom-pill active" data-zoom="1" onclick="setCameraZoom(1)">1x</button>
         <button type="button" class="zoom-pill" data-zoom="2" onclick="setCameraZoom(2)">2x</button>
@@ -561,6 +668,15 @@
           placeholder="Scan Shelf QR..."
         >
         <button type="button" class="save-btn" onclick="submitCurrentInput(false)">Save</button>
+      </div>
+
+      <div id="photoConfirmBox" class="photo-confirm-card">
+        <div id="photoConfirmTitle" style="font-size:13.5px; font-weight:800; color:#0f172a; word-break:break-all;"></div>
+        <div id="photoConfirmSub" style="font-size:12px; color:#334155;"></div>
+        <div style="display:flex; gap:8px;">
+          <button type="button" id="photoConfirmAcceptBtn" class="save-btn" style="flex:1; padding:9px 12px;" onclick="confirmLatchedCameraQr()">✅ Confirm Scan</button>
+          <button type="button" class="util-btn" style="padding:9px 12px;" onclick="clearCameraCandidate()">✖ Cancel</button>
+        </div>
       </div>
 
       <div id="alertBox" class="alert-box"></div>
@@ -635,6 +751,16 @@
     var roiCanvas = null;
     var trackClearTimer = null;
     var camSupportsContinuousFocus = false;
+    var camConfirmRequired = true;
+    var camCandidateCode = '';
+    var camCandidateSeenTs = 0;
+    var camCandidateExpiryTimer = null;
+    var camPendingSwitchCode = '';
+    var camPendingSwitchCount = 0;
+    var camLastConfirmedCode = '';
+    var camLastConfirmedTs = 0;
+    var camConfirmedFlashTimer = null;
+    var CAM_CANDIDATE_HOLD_MS = 2200;
 
     var NAMED_AREAS_CLIENT = {
       'PRODUCTION': { code: 'Production', desc: 'Assembly area', permanent: '0' },
@@ -948,6 +1074,7 @@
             : '📷 Tap to Start Live Tracking Camera';
         }
       }
+      renderCamConfirmBar();
     }
 
     function showAlert(text, isWarn) {
@@ -1362,6 +1489,236 @@
       }
     }
 
+    function decodeWithJsQrDetailed(canvas, ctx, w, h, offsetX, offsetY) {
+      if (typeof window.jsQR !== 'function') return null;
+      try {
+        var imgData = ctx.getImageData(0, 0, w, h);
+        var hit = window.jsQR(imgData.data, w, h, { inversionAttempts: 'attemptBoth' });
+        if (!hit || !hit.data) return null;
+        var val = String(hit.data).trim();
+        if (!val) return null;
+        var ox = offsetX || 0;
+        var oy = offsetY || 0;
+        var pts = null;
+        if (hit.location && hit.location.topLeftCorner) {
+          pts = [
+            { x: hit.location.topLeftCorner.x + ox, y: hit.location.topLeftCorner.y + oy },
+            { x: hit.location.topRightCorner.x + ox, y: hit.location.topRightCorner.y + oy },
+            { x: hit.location.bottomRightCorner.x + ox, y: hit.location.bottomRightCorner.y + oy },
+            { x: hit.location.bottomLeftCorner.x + ox, y: hit.location.bottomLeftCorner.y + oy }
+          ];
+        }
+        return { rawValue: val, cornerPoints: pts, boundingBox: null };
+      } catch (e) {
+        return null;
+      }
+    }
+
+    function pickPrimaryCameraCode(codes, vw, vh) {
+      if (!Array.isArray(codes) || codes.length === 0) return { primary: null, all: [] };
+      var cx0 = (vw || 1) / 2;
+      var cy0 = (vh || 1) / 2;
+      var valid = [];
+      for (var i = 0; i < codes.length; i++) {
+        var c = codes[i];
+        var val = c && c.rawValue ? String(c.rawValue).replace(/[\r\n\t]+/g, '').trim() : '';
+        if (!val) continue;
+        var cx = cx0;
+        var cy = cy0;
+        if (Array.isArray(c.cornerPoints) && c.cornerPoints.length > 0) {
+          var sx = 0, sy = 0;
+          for (var p = 0; p < c.cornerPoints.length; p++) {
+            sx += c.cornerPoints[p].x;
+            sy += c.cornerPoints[p].y;
+          }
+          cx = sx / c.cornerPoints.length;
+          cy = sy / c.cornerPoints.length;
+        } else if (c.boundingBox) {
+          cx = c.boundingBox.x + c.boundingBox.width / 2;
+          cy = c.boundingBox.y + c.boundingBox.height / 2;
+        }
+        var dx = cx - cx0;
+        var dy = cy - cy0;
+        valid.push({
+          rawValue: val,
+          cornerPoints: c.cornerPoints || null,
+          boundingBox: c.boundingBox || null,
+          distSq: dx * dx + dy * dy
+        });
+      }
+      valid.sort(function(a, b) { return a.distSq - b.distSq; });
+      return { primary: valid.length > 0 ? valid[0] : null, all: valid };
+    }
+
+    function describeCameraCandidate(rawVal) {
+      var dec = classifyClient(rawVal, false);
+      if (dec.action === 'LOCATION') {
+        if (!activeLocation) {
+          return {
+            actionable: true,
+            theme: 'theme-shelf',
+            title: '📍 Set Shelf: ' + dec.code,
+            sub: (dec.meta && dec.meta.desc ? dec.meta.desc : 'Shelf Location') + ' • Tap to activate',
+            cta: 'Set Shelf ✓'
+          };
+        }
+        if (dec.code.toUpperCase() === activeLocation.toUpperCase()) {
+          return {
+            actionable: false,
+            theme: 'theme-done',
+            title: '📍 Active Shelf: ' + dec.code,
+            sub: 'Already active — aim at an Item QR to add',
+            cta: 'Active'
+          };
+        }
+        return {
+          actionable: true,
+          theme: 'theme-switch',
+          title: '➡️ Switch Shelf: ' + dec.code,
+          sub: 'Leave ' + activeLocation + ' and switch to ' + dec.code,
+          cta: 'Switch ✓'
+        };
+      }
+      if (dec.action === 'ITEM') {
+        var known = itemsIndex[normKey(dec.code)];
+        var itemLabel = known && known.item ? known.item : dec.code;
+        if (known && known.inBatch && String(known.location || '').toUpperCase() === activeLocation.toUpperCase()) {
+          return {
+            actionable: false,
+            theme: 'theme-done',
+            title: '✅ Already on ' + activeLocation + ': ' + itemLabel,
+            sub: 'Aim at next Item QR (or Next Shelf QR)',
+            cta: 'Saved'
+          };
+        }
+        return {
+          actionable: true,
+          theme: 'theme-item',
+          title: '📦 Add: ' + itemLabel + ' → ' + activeLocation,
+          sub: (known && known.description) ? known.description : ('Tap to assign item to ' + activeLocation),
+          cta: 'Confirm ✓'
+        };
+      }
+      if (dec.action === 'WARNING') {
+        return {
+          actionable: true,
+          theme: 'theme-warn',
+          title: '⚠️ Item QR: ' + dec.code,
+          sub: 'Scan a Shelf Location QR first! (Tap for override options)',
+          cta: 'Review'
+        };
+      }
+      if (dec.action === 'NEXT_LOCATION') {
+        return {
+          actionable: true,
+          theme: 'theme-switch',
+          title: '➡️ Next Shelf Command',
+          sub: 'Tap to clear shelf and scan next location',
+          cta: 'Confirm ✓'
+        };
+      }
+      if (dec.action === 'UNDO') {
+        return {
+          actionable: true,
+          theme: 'theme-warn',
+          title: '↩️ Undo Last Scan',
+          sub: 'Tap to undo last relocated item',
+          cta: 'Undo'
+        };
+      }
+      return {
+        actionable: true,
+        theme: 'theme-item',
+        title: 'QR: ' + rawVal,
+        sub: 'Tap to confirm',
+        cta: 'Confirm ✓'
+      };
+    }
+
+    function updateCamModeBtn() {
+      var btn = document.getElementById('camModeBtn');
+      if (!btn) return;
+      btn.className = camConfirmRequired ? 'zoom-pill active' : 'zoom-pill';
+      btn.textContent = camConfirmRequired ? '👆 Confirm' : '⚡ Auto';
+      btn.title = camConfirmRequired
+        ? 'Tap-to-Confirm ON (safe for crowded shelves)'
+        : 'Auto-Scan ON (submits immediately on detection)';
+    }
+
+    function toggleCamConfirmMode() {
+      camConfirmRequired = !camConfirmRequired;
+      safeSetStorage('mtl_qr_cam_confirm', camConfirmRequired ? '1' : '0');
+      updateCamModeBtn();
+      clearCameraCandidate();
+    }
+
+    function renderCamConfirmBar() {
+      var btn = document.getElementById('camConfirmBtn');
+      var titleEl = document.getElementById('camConfirmTitle');
+      var subEl = document.getElementById('camConfirmSub');
+      var ctaEl = document.getElementById('camConfirmCta');
+      var photoBox = document.getElementById('photoConfirmBox');
+
+      if (!btn || !titleEl || !subEl || !ctaEl) return;
+      if (camConfirmedFlashTimer) return;
+
+      if (!camConfirmRequired) {
+        btn.className = 'cam-confirm-btn idle';
+        btn.disabled = true;
+        titleEl.textContent = '⚡ Auto-Scan Mode Active';
+        subEl.textContent = 'Center QR submits immediately (tap 👆 Confirm above for crowded shelves)';
+        ctaEl.style.display = 'none';
+        if (photoBox) photoBox.style.display = 'none';
+        return;
+      }
+
+      if (!camCandidateCode) {
+        btn.className = 'cam-confirm-btn idle';
+        btn.disabled = true;
+        titleEl.textContent = activeLocation
+          ? ('🎯 Aim at Item QR for ' + activeLocation + ' (or Next Shelf)')
+          : '🎯 Aim reticle at a Shelf Location QR';
+        subEl.textContent = 'Center QR highlights green — tap here to confirm';
+        ctaEl.style.display = 'none';
+        if (photoBox) photoBox.style.display = 'none';
+        return;
+      }
+
+      var info = describeCameraCandidate(camCandidateCode);
+      btn.className = 'cam-confirm-btn ' + info.theme;
+      btn.disabled = false;
+      titleEl.textContent = info.title;
+      subEl.textContent = info.sub;
+      ctaEl.textContent = info.cta;
+      ctaEl.style.display = 'inline-block';
+
+      if (photoBox && !liveCamActive) {
+        var pTitle = document.getElementById('photoConfirmTitle');
+        var pSub = document.getElementById('photoConfirmSub');
+        var pAcc = document.getElementById('photoConfirmAcceptBtn');
+        if (pTitle) pTitle.textContent = info.title;
+        if (pSub) pSub.textContent = info.sub;
+        if (pAcc) pAcc.textContent = info.actionable ? ('✅ ' + info.cta) : info.cta;
+        photoBox.style.display = 'flex';
+      } else if (photoBox) {
+        photoBox.style.display = 'none';
+      }
+    }
+
+    function clearCameraCandidate() {
+      if (camCandidateExpiryTimer) {
+        clearTimeout(camCandidateExpiryTimer);
+        camCandidateExpiryTimer = null;
+      }
+      camCandidateCode = '';
+      camCandidateSeenTs = 0;
+      camPendingSwitchCode = '';
+      camPendingSwitchCount = 0;
+      var photoBox = document.getElementById('photoConfirmBox');
+      if (photoBox) photoBox.style.display = 'none';
+      renderCamConfirmBar();
+    }
+
     function onCameraDecoded(rawVal) {
       var val = String(rawVal || '').replace(/[\r\n\t]+/g, '').trim();
       if (!val) return;
@@ -1371,6 +1728,125 @@
       camLastCodeTs = now;
       if (navigator.vibrate) { try { navigator.vibrate(55); } catch (e) {} }
       handleScanSubmission(val, false);
+    }
+
+    function onCameraDetectedCandidate(rawVal, fromPhoto) {
+      var val = String(rawVal || '').replace(/[\r\n\t]+/g, '').trim();
+      if (!val) return;
+
+      if (!camConfirmRequired) {
+        if (fromPhoto) camLastCode = '';
+        onCameraDecoded(val);
+        return;
+      }
+
+      if (fromPhoto && !liveCamActive) {
+        if (camCandidateExpiryTimer) {
+          clearTimeout(camCandidateExpiryTimer);
+          camCandidateExpiryTimer = null;
+        }
+        if (camConfirmedFlashTimer) {
+          clearTimeout(camConfirmedFlashTimer);
+          camConfirmedFlashTimer = null;
+        }
+        camCandidateCode = val;
+        camCandidateSeenTs = Date.now();
+        camPendingSwitchCode = '';
+        camPendingSwitchCount = 0;
+        hideAlert();
+        if (navigator.vibrate) { try { navigator.vibrate(20); } catch (e) {} }
+        renderCamConfirmBar();
+        return;
+      }
+
+      var now = Date.now();
+      if (camConfirmedFlashTimer && val === camLastConfirmedCode && (now - camLastConfirmedTs < 1000)) {
+        return;
+      }
+
+      // 2-frame stability gate prevents a 1-frame neighbor QR from hijacking the button mid-tap
+      if (camCandidateCode && val !== camCandidateCode) {
+        if (camPendingSwitchCode === val) {
+          camPendingSwitchCount++;
+        } else {
+          camPendingSwitchCode = val;
+          camPendingSwitchCount = 1;
+        }
+        if (camPendingSwitchCount < 2) {
+          if (camCandidateExpiryTimer) clearTimeout(camCandidateExpiryTimer);
+          camCandidateExpiryTimer = setTimeout(clearCameraCandidate, CAM_CANDIDATE_HOLD_MS);
+          return;
+        }
+      }
+
+      camPendingSwitchCode = '';
+      camPendingSwitchCount = 0;
+
+      var isNew = val !== camCandidateCode;
+      if (camConfirmedFlashTimer && val !== camLastConfirmedCode) {
+        clearTimeout(camConfirmedFlashTimer);
+        camConfirmedFlashTimer = null;
+      }
+      camCandidateCode = val;
+      camCandidateSeenTs = now;
+
+      if (isNew) {
+        var desc = describeCameraCandidate(val);
+        if (desc.actionable && navigator.vibrate) {
+          try { navigator.vibrate(18); } catch (e) {}
+        }
+      }
+
+      renderCamConfirmBar();
+      if (camCandidateExpiryTimer) clearTimeout(camCandidateExpiryTimer);
+      camCandidateExpiryTimer = setTimeout(clearCameraCandidate, CAM_CANDIDATE_HOLD_MS);
+    }
+
+    function confirmLatchedCameraQr() {
+      var code = camCandidateCode;
+      if (!code) return;
+      var info = describeCameraCandidate(code);
+
+      if (camCandidateExpiryTimer) {
+        clearTimeout(camCandidateExpiryTimer);
+        camCandidateExpiryTimer = null;
+      }
+      camCandidateCode = '';
+      camCandidateSeenTs = 0;
+      camPendingSwitchCode = '';
+      camPendingSwitchCount = 0;
+
+      var photoBox = document.getElementById('photoConfirmBox');
+      if (photoBox) photoBox.style.display = 'none';
+
+      if (!info.actionable) {
+        showAlert(info.title, false);
+        renderCamConfirmBar();
+        return;
+      }
+
+      camLastConfirmedCode = code;
+      camLastConfirmedTs = Date.now();
+      if (navigator.vibrate) { try { navigator.vibrate(55); } catch (e) {} }
+
+      var btn = document.getElementById('camConfirmBtn');
+      var titleEl = document.getElementById('camConfirmTitle');
+      var subEl = document.getElementById('camConfirmSub');
+      var ctaEl = document.getElementById('camConfirmCta');
+      if (liveCamActive && btn && titleEl && subEl && ctaEl) {
+        if (camConfirmedFlashTimer) clearTimeout(camConfirmedFlashTimer);
+        btn.className = 'cam-confirm-btn theme-flash';
+        btn.disabled = true;
+        titleEl.textContent = '✅ Confirmed: ' + code;
+        subEl.textContent = 'Aim at your next QR code...';
+        ctaEl.style.display = 'none';
+        camConfirmedFlashTimer = setTimeout(function() {
+          camConfirmedFlashTimer = null;
+          renderCamConfirmBar();
+        }, 650);
+      }
+
+      handleScanSubmission(code, false);
     }
 
     function triggerMacroPhotoFallback() {
@@ -1407,7 +1883,7 @@
           var tryJsQr = function() {
             for (var i = 0; i < crops.length; i++) {
               var hit = decodeWithJsQr(crops[i].canvas, crops[i].ctx, crops[i].w, crops[i].h);
-              if (hit) { camLastCode = ''; onCameraDecoded(hit); return; }
+              if (hit) { onCameraDetectedCandidate(hit, !liveCamActive); return; }
             }
             soundErrorBuzz();
             showAlert('Could not read QR — zoom in (2x) in your camera so the QR is sharp and centered, then retry.', true);
@@ -1417,12 +1893,14 @@
           if (det) {
             det.detect(crops[2].canvas)
               .then(function(r1) {
-                if (r1 && r1.length > 0 && r1[0].rawValue) { camLastCode = ''; onCameraDecoded(r1[0].rawValue); return null; }
+                var p1 = pickPrimaryCameraCode(r1, crops[2].w, crops[2].h);
+                if (p1.primary) { onCameraDetectedCandidate(p1.primary.rawValue, !liveCamActive); return null; }
                 return det.detect(crops[0].canvas);
               })
               .then(function(r2) {
                 if (r2 === null) return;
-                if (r2 && r2.length > 0 && r2[0].rawValue) { camLastCode = ''; onCameraDecoded(r2[0].rawValue); return; }
+                var p2 = pickPrimaryCameraCode(r2, crops[0].w, crops[0].h);
+                if (p2.primary) { onCameraDetectedCandidate(p2.primary.rawValue, !liveCamActive); return; }
                 tryJsQr();
               })
               .catch(tryJsQr);
@@ -1440,9 +1918,11 @@
       if (!overlay) return;
       var octx = overlay.getContext('2d');
       if (octx) octx.clearRect(0, 0, overlay.width, overlay.height);
+      var ret = document.getElementById('camReticle');
+      if (ret) ret.className = 'cam-reticle';
     }
 
-    function drawTrackingOverlay(codes, vw, vh) {
+    function drawTrackingOverlay(codes, vw, vh, primaryRawVal) {
       var overlay = document.getElementById('trackOverlay');
       var viewport = document.getElementById('camViewport');
       if (!overlay || !viewport || !vw || !vh) return;
@@ -1464,14 +1944,35 @@
       var offsetX = (dw - vw * scale) / 2;
       var offsetY = (dh - vh * scale) / 2;
 
-      octx.save();
-      octx.lineWidth = 3.5;
-      octx.strokeStyle = '#43e97b';
-      octx.fillStyle = 'rgba(67, 233, 123, 0.16)';
-      octx.lineJoin = 'round';
+      var primaryList = [];
+      var secondaryList = [];
+      for (var idx = 0; idx < codes.length; idx++) {
+        var item = codes[idx];
+        var rv = item && item.rawValue ? String(item.rawValue).replace(/[\r\n\t]+/g, '').trim() : '';
+        if (primaryRawVal && rv === primaryRawVal && primaryList.length === 0) {
+          primaryList.push(item);
+        } else if (!primaryRawVal && idx === 0) {
+          primaryList.push(item);
+        } else {
+          secondaryList.push(item);
+        }
+      }
 
-      for (var i = 0; i < codes.length; i++) {
-        var c = codes[i];
+      function drawShape(c, isPrimary) {
+        octx.save();
+        octx.lineJoin = 'round';
+        if (isPrimary) {
+          octx.setLineDash([]);
+          octx.lineWidth = 3.5;
+          octx.strokeStyle = '#43e97b';
+          octx.fillStyle = 'rgba(67, 233, 123, 0.20)';
+        } else {
+          octx.setLineDash([5, 4]);
+          octx.lineWidth = 1.75;
+          octx.strokeStyle = 'rgba(248, 250, 252, 0.45)';
+          octx.fillStyle = 'rgba(15, 23, 42, 0.08)';
+        }
+
         if (c && Array.isArray(c.cornerPoints) && c.cornerPoints.length >= 4) {
           octx.beginPath();
           for (var p = 0; p < c.cornerPoints.length; p++) {
@@ -1484,15 +1985,16 @@
           octx.fill();
           octx.stroke();
 
-          octx.fillStyle = '#38f9d7';
-          for (var q = 0; q < c.cornerPoints.length; q++) {
-            var qx = c.cornerPoints[q].x * scale + offsetX;
-            var qy = c.cornerPoints[q].y * scale + offsetY;
-            octx.beginPath();
-            octx.arc(qx, qy, 5, 0, Math.PI * 2);
-            octx.fill();
+          if (isPrimary) {
+            octx.fillStyle = '#38f9d7';
+            for (var q = 0; q < c.cornerPoints.length; q++) {
+              var qx = c.cornerPoints[q].x * scale + offsetX;
+              var qy = c.cornerPoints[q].y * scale + offsetY;
+              octx.beginPath();
+              octx.arc(qx, qy, 5, 0, Math.PI * 2);
+              octx.fill();
+            }
           }
-          octx.fillStyle = 'rgba(67, 233, 123, 0.16)';
         } else if (c && c.boundingBox) {
           var bb = c.boundingBox;
           var rx = bb.x * scale + offsetX;
@@ -1502,8 +2004,15 @@
           octx.fillRect(rx, ry, rw, rh);
           octx.strokeRect(rx, ry, rw, rh);
         }
+        octx.restore();
       }
-      octx.restore();
+
+      // Draw neighbor QRs dimmed first, then targeted center QR bold neon-green on top
+      for (var s = 0; s < secondaryList.length; s++) drawShape(secondaryList[s], false);
+      for (var m = 0; m < primaryList.length; m++) drawShape(primaryList[m], true);
+
+      var ret = document.getElementById('camReticle');
+      if (ret) ret.className = primaryList.length > 0 ? 'cam-reticle hit' : 'cam-reticle';
 
       if (trackClearTimer) clearTimeout(trackClearTimer);
       trackClearTimer = setTimeout(clearTrackingOverlay, 350);
@@ -1597,7 +2106,9 @@
     function stopLiveCamera() {
       if (camLoopTimer) { clearInterval(camLoopTimer); camLoopTimer = null; }
       if (trackClearTimer) { clearTimeout(trackClearTimer); trackClearTimer = null; }
+      if (camConfirmedFlashTimer) { clearTimeout(camConfirmedFlashTimer); camConfirmedFlashTimer = null; }
       clearTrackingOverlay();
+      clearCameraCandidate();
       if (camStream) {
         camStream.getTracks().forEach(function(t) { try { t.stop(); } catch (e) {} });
       }
@@ -1659,7 +2170,7 @@
 
         if (detRef) {
           detRef.detect(roiCanvas).then(function(cropCodes) {
-            if (cropCodes && cropCodes.length > 0 && cropCodes[0].rawValue) {
+            if (cropCodes && cropCodes.length > 0) {
               var mapped = cropCodes.map(function(c) {
                 var pts = Array.isArray(c.cornerPoints)
                   ? c.cornerPoints.map(function(p) { return { x: p.x + cropX, y: p.y + cropY }; })
@@ -1669,30 +2180,40 @@
                   : null;
                 return { rawValue: c.rawValue, cornerPoints: pts, boundingBox: bb };
               });
-              drawTrackingOverlay(mapped, vw, vh);
-              camDetectBusy = false;
-              onCameraDecoded(cropCodes[0].rawValue);
-              return;
+              var pickedCrop = pickPrimaryCameraCode(mapped, vw, vh);
+              if (pickedCrop.primary) {
+                drawTrackingOverlay(pickedCrop.all, vw, vh, pickedCrop.primary.rawValue);
+                camDetectBusy = false;
+                onCameraDetectedCandidate(pickedCrop.primary.rawValue, false);
+                return;
+              }
             }
-            var hit = decodeWithJsQr(roiCanvas, ctx, crop, crop);
-            if (hit) onCameraDecoded(hit);
+            var hit = decodeWithJsQrDetailed(roiCanvas, ctx, crop, crop, cropX, cropY);
+            if (hit) {
+              drawTrackingOverlay([hit], vw, vh, hit.rawValue);
+              onCameraDetectedCandidate(hit.rawValue, false);
+            }
             camDetectBusy = false;
           }).catch(function() { camDetectBusy = false; });
         } else {
-          var hit2 = decodeWithJsQr(roiCanvas, ctx, crop, crop);
-          if (hit2) onCameraDecoded(hit2);
+          var hit2 = decodeWithJsQrDetailed(roiCanvas, ctx, crop, crop, cropX, cropY);
+          if (hit2) {
+            drawTrackingOverlay([hit2], vw, vh, hit2.rawValue);
+            onCameraDetectedCandidate(hit2.rawValue, false);
+          }
           camDetectBusy = false;
         }
       }
 
       var det = getNativeDetector();
       if (det) {
-        // Pass 1: Full-frame native MLKit/Vision detection (tracks QR anywhere on screen!)
+        // Pass 1: Full-frame native MLKit/Vision detection — pick center-most QR closest to reticle!
         det.detect(video).then(function(codes) {
-          if (codes && codes.length > 0 && codes[0].rawValue) {
-            drawTrackingOverlay(codes, vw, vh);
+          var picked = pickPrimaryCameraCode(codes, vw, vh);
+          if (picked.primary) {
+            drawTrackingOverlay(picked.all, vw, vh, picked.primary.rawValue);
             camDetectBusy = false;
-            onCameraDecoded(codes[0].rawValue);
+            onCameraDetectedCandidate(picked.primary.rawValue, false);
             return;
           }
           // Pass 2: 1:1 native-pixel center crop for tiny QR codes
@@ -1790,11 +2311,13 @@
     document.addEventListener('DOMContentLoaded', function() {
       beepEnabled = safeGetStorage('mtl_qr_beep_enabled', '1') !== '0';
       autoAskNextLoc = safeGetStorage('mtl_qr_auto_next_loc', '0') === '1';
+      camConfirmRequired = safeGetStorage('mtl_qr_cam_confirm', '1') !== '0';
       isMobileDevice = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent || '');
 
       var beepBtn = document.getElementById('beepBtn');
       beepBtn.className = beepEnabled ? 'util-btn on' : 'util-btn';
       beepBtn.textContent = beepEnabled ? '🔊 Sound' : '🔇 Muted';
+      updateCamModeBtn();
 
       var nativeCamBtn = document.getElementById('nativeCamBtn');
       if (!hasNativeAppsScriptRuntime()) {
