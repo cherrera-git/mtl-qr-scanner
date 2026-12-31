@@ -1,0 +1,1937 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <base target="_top">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+  <link rel="stylesheet" href="https://ssl.gstatic.com/docs/script/css/add-ons1.css">
+  <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js" defer></script>
+  <style>
+    * { box-sizing: border-box; }
+
+    body, html {
+      margin: 0;
+      padding: 0;
+      font-family: 'Roboto', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      background: #f1f5f9;
+      color: #0f172a;
+      height: 100%;
+    }
+
+    .app {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      padding: 10px;
+      max-width: 640px;
+      margin: 0 auto;
+    }
+
+    button {
+      margin: 0 !important;
+      height: auto !important;
+      line-height: 1.25 !important;
+      font-family: inherit;
+      cursor: pointer;
+      border: none;
+      border-radius: 9px;
+      font-weight: 600;
+      transition: transform 0.12s ease, opacity 0.12s ease;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+
+    button:active:not(:disabled) { transform: scale(0.98); }
+    button:disabled { opacity: 0.5; cursor: not-allowed; }
+
+    /* STEP BANNER */
+    .banner {
+      border-radius: 12px;
+      padding: 13px 14px;
+      color: #ffffff;
+      box-shadow: 0 4px 12px rgba(15, 23, 42, 0.12);
+    }
+
+    .banner.step-1 {
+      background: linear-gradient(135deg, #0d3b66 0%, #1d6fa5 100%);
+      border-left: 6px solid #ffb703;
+    }
+
+    .banner.step-2 {
+      background: linear-gradient(135deg, #0b5d3b 0%, #138a56 100%);
+      border-left: 6px solid #43e97b;
+    }
+
+    .banner-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .step-badge {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.4px;
+      text-transform: uppercase;
+      padding: 3px 9px;
+      border-radius: 999px;
+    }
+
+    .step-1 .step-badge { background: #ffb703; color: #0f172a; }
+    .step-2 .step-badge { background: #43e97b; color: #062e1b; }
+
+    .batch-pill {
+      font-size: 11.5px;
+      font-weight: 600;
+      background: rgba(255, 255, 255, 0.18);
+      padding: 3px 9px;
+      border-radius: 999px;
+    }
+
+    .banner-main {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-top: 8px;
+      flex-wrap: wrap;
+    }
+
+    .banner-title {
+      margin: 0;
+      font-size: 20px;
+      font-weight: 700;
+      line-height: 1.2;
+      word-break: break-word;
+    }
+
+    .banner-sub {
+      margin: 4px 0 0 0;
+      font-size: 12.5px;
+      opacity: 0.92;
+      line-height: 1.35;
+    }
+
+    .next-shelf-btn {
+      padding: 9px 13px;
+      font-size: 13px;
+      background: #ffb703;
+      color: #0f172a;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.18);
+      white-space: nowrap;
+    }
+
+    /* SIMPLE 2-MODE PILL SWITCH */
+    .mode-switch {
+      display: flex;
+      background: rgba(0, 0, 0, 0.22);
+      border-radius: 9px;
+      padding: 3px;
+      margin-top: 10px;
+      gap: 3px;
+    }
+
+    .mode-opt {
+      flex: 1;
+      padding: 6px 8px;
+      font-size: 12px;
+      border-radius: 7px;
+      background: transparent;
+      color: rgba(255, 255, 255, 0.85);
+      font-weight: 600;
+    }
+
+    .mode-opt.active {
+      background: #ffffff;
+      color: #0f172a;
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.15);
+    }
+
+    /* PHONE NATIVE MACRO CAMERA BUTTON (ZERO BROKEN BLACK BOX IN APPS SCRIPT!) */
+    .native-cam-btn {
+      display: none;
+      width: 100%;
+      padding: 15px 16px;
+      font-size: 16px;
+      font-weight: 700;
+      border-radius: 12px;
+      background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+      color: #ffffff;
+      box-shadow: 0 4px 12px rgba(5, 150, 105, 0.3);
+    }
+
+    /* LIVE VIDEO VIEWFINDER (SHOWN ONLY ON TOP-LEVEL HTTPS HOST WHERE getUserMedia IS ALLOWED) */
+    .live-cam-card {
+      display: none;
+      background: #0f172a;
+      color: #f8fafc;
+      border-radius: 12px;
+      padding: 10px;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .live-cam-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .cam-viewport {
+      position: relative;
+      width: 100%;
+      height: 250px;
+      background: #020617;
+      border-radius: 9px;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: crosshair;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    #camVideo {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      transform-origin: center center;
+    }
+
+    #trackOverlay {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 2;
+      transform-origin: center center;
+    }
+
+    .cam-reticle {
+      position: absolute;
+      width: 170px;
+      height: 170px;
+      border: 2px dashed rgba(67, 233, 123, 0.72);
+      border-radius: 14px;
+      box-shadow: 0 0 0 9999px rgba(2, 6, 23, 0.28);
+      pointer-events: none;
+      z-index: 1;
+      transition: border-color 0.15s, border-width 0.15s;
+    }
+
+    .cam-reticle.hit {
+      border-style: solid;
+      border-color: #38f9d7;
+      border-width: 4px;
+    }
+
+    .focus-ring {
+      position: absolute;
+      width: 64px;
+      height: 64px;
+      margin-left: -32px;
+      margin-top: -32px;
+      border: 2.5px solid #facc15;
+      border-radius: 50%;
+      box-shadow: 0 0 12px rgba(250, 204, 21, 0.65);
+      pointer-events: none;
+      opacity: 0;
+      transform: scale(1.35);
+      z-index: 3;
+    }
+
+    .focus-ring.active {
+      animation: focusPulse 0.65s ease-out forwards;
+    }
+
+    @keyframes focusPulse {
+      0% { opacity: 1; transform: scale(1.35); border-color: #facc15; }
+      45% { opacity: 1; transform: scale(0.92); border-color: #43e97b; }
+      100% { opacity: 0; transform: scale(1.0); border-color: #43e97b; }
+    }
+
+    .zoom-pills {
+      display: flex;
+      gap: 5px;
+      flex-wrap: wrap;
+    }
+
+    .zoom-pill {
+      padding: 5px 10px;
+      font-size: 12px;
+      border-radius: 999px;
+      background: #1e293b;
+      color: #cbd5e1;
+    }
+
+    .zoom-pill.active {
+      background: #38f9d7;
+      color: #062e1b;
+    }
+
+    /* CLEAN INPUT CARD */
+    .card {
+      background: #ffffff;
+      border-radius: 12px;
+      padding: 12px;
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.06);
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+
+    .input-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12px;
+      color: #475569;
+      font-weight: 600;
+    }
+
+    .focus-dot {
+      font-size: 11px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      cursor: pointer;
+    }
+
+    .focus-dot.ok { background: #dcfce7; color: #166534; }
+    .focus-dot.off { background: #fef3c7; color: #92400e; }
+
+    .scan-row {
+      display: flex;
+      gap: 7px;
+      align-items: stretch;
+    }
+
+    #qrInput {
+      flex: 1;
+      min-width: 0;
+      padding: 12px;
+      font-size: 16px;
+      font-weight: 600;
+      border: 2px solid #cbd5e1;
+      border-left: 5px solid #1d6fa5;
+      border-radius: 9px;
+      background: #f8fafc;
+      color: #0f172a;
+      outline: none;
+    }
+
+    #qrInput.item-mode {
+      border-left-color: #138a56;
+    }
+
+    #qrInput:focus {
+      background: #ffffff;
+      border-color: #38bdf8;
+      box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.2);
+    }
+
+    .save-btn {
+      padding: 0 16px;
+      font-size: 14px;
+      background: #0f172a;
+      color: #ffffff;
+      white-space: nowrap;
+    }
+
+    /* FEEDBACK ALERT */
+    .alert-box {
+      display: none;
+      padding: 10px 12px;
+      border-radius: 9px;
+      font-size: 12.5px;
+      font-weight: 500;
+      line-height: 1.4;
+    }
+
+    .alert-ok { background: #dcfce7; color: #166534; border-left: 4px solid #16a34a; }
+    .alert-warn { background: #fee2e2; color: #991b1b; border-left: 4px solid #dc2626; }
+
+    .alert-actions {
+      display: flex;
+      gap: 6px;
+      margin-top: 8px;
+      flex-wrap: wrap;
+    }
+
+    .alert-btn {
+      padding: 6px 10px;
+      font-size: 12px;
+      border-radius: 7px;
+      background: #ffffff;
+      color: #0f172a;
+      border: 1px solid #cbd5e1;
+    }
+
+    /* MINIMAL UTILITY BAR */
+    .util-bar {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .util-btn {
+      flex: 1;
+      min-width: 72px;
+      padding: 8px 8px;
+      font-size: 12px;
+      background: #f1f5f9;
+      color: #1e293b;
+      border: 1px solid #e2e8f0;
+    }
+
+    .util-btn.on { background: #dcfce7; color: #166534; border-color: #bbf7d0; }
+    .util-btn.export { background: #e0f2fe; color: #075985; border-color: #bae6fd; }
+
+    /* RECENT SCANS LIST */
+    .feed-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 13px;
+      font-weight: 700;
+      color: #1e293b;
+    }
+
+    .sync-tag {
+      font-size: 11.5px;
+      font-weight: 600;
+      color: #166534;
+    }
+
+    .sync-tag.busy { color: #b45309; }
+
+    .feed-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      max-height: 310px;
+      overflow-y: auto;
+    }
+
+    .scan-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 8px 10px;
+      border-radius: 9px;
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      font-size: 12.5px;
+    }
+
+    .scan-item.undone { opacity: 0.55; text-decoration: line-through; }
+
+    .scan-left { min-width: 0; flex: 1; }
+
+    .scan-code {
+      font-weight: 700;
+      color: #0f172a;
+      word-break: break-all;
+    }
+
+    .scan-sub {
+      font-size: 11.5px;
+      color: #475569;
+      margin-top: 2px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .loc-chip {
+      display: inline-block;
+      padding: 1px 6px;
+      border-radius: 5px;
+      background: #dcfce7;
+      color: #166534;
+      font-weight: 700;
+      font-size: 11.5px;
+    }
+
+    .status-chip {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+
+    .st-saved { background: #dcfce7; color: #166534; }
+    .st-saving { background: #fef3c7; color: #92400e; }
+    .st-updated { background: #dbeafe; color: #1e40af; }
+    .st-undone { background: #e2e8f0; color: #475569; }
+
+    .retry-btn {
+      padding: 4px 9px;
+      font-size: 11.5px;
+      border-radius: 999px;
+      background: #dc2626;
+      color: #ffffff;
+    }
+
+    .empty-feed {
+      text-align: center;
+      color: #64748b;
+      font-size: 12.5px;
+      padding: 18px 8px;
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <!-- STEP 1 / STEP 2 GUIDED BANNER -->
+    <div id="stepBanner" class="banner step-1" onclick="focusScanner()">
+      <div class="banner-top">
+        <span id="stepBadge" class="step-badge">STEP 1 &bull; LOCATION</span>
+        <span id="batchPill" class="batch-pill">0 items updated</span>
+      </div>
+
+      <div class="banner-main">
+        <div style="min-width:0; flex:1;">
+          <h1 id="bannerTitle" class="banner-title">Scan Shelf Location QR</h1>
+          <p id="bannerSub" class="banner-sub">Scan shelf first (e.g. B01-02, RA01-03, Q01).</p>
+        </div>
+        <button type="button" id="nextShelfBtn" class="next-shelf-btn" onclick="triggerNextLocation('BUTTON')" style="display:none;">
+          ➡️ Next Shelf
+        </button>
+      </div>
+
+      <div class="mode-switch" onclick="event.stopPropagation()">
+        <button type="button" id="modeMultiBtn" class="mode-opt active" onclick="setAutoAskMode(false)">Multi-Item Shelf</button>
+        <button type="button" id="modeSingleBtn" class="mode-opt" onclick="setAutoAskMode(true)">1 Item &rarr; Next Shelf</button>
+      </div>
+    </div>
+
+    <!-- 1-TAP NATIVE PHONE MACRO CAMERA LAUNCHER (VISIBLE AUTOMATICALLY ON PHONE INSIDE APPS SCRIPT!) -->
+    <button type="button" id="nativeCamBtn" class="native-cam-btn" onclick="triggerMacroPhotoFallback()">
+      📸 Scan QR With Phone Camera
+    </button>
+    <input type="file" id="macroPhotoInput" accept="image/*" capture="environment" style="display:none;" onchange="handleMacroPhotoFile(this)">
+
+    <!-- OPTIONAL LIVE VIDEO CARD (USED AUTOMATICALLY ON TOP-LEVEL HTTPS HOST WHERE getUserMedia WORKS) -->
+    <div id="liveCamCard" class="live-cam-card">
+      <div class="live-cam-bar">
+        <span style="font-size:13px; font-weight:700; color:#38f9d7;">📷 Live Macro Camera</span>
+        <div style="display:flex; gap:5px;">
+          <button type="button" id="torchBtn" class="zoom-pill" onclick="toggleTorch()" style="display:none;">🔦 Light</button>
+          <button type="button" class="zoom-pill" onclick="triggerMacroPhotoFallback()">📸 Photo</button>
+          <button type="button" class="zoom-pill" onclick="stopLiveCamera()">✖ Hide</button>
+        </div>
+      </div>
+      <div class="cam-viewport" id="camViewport" onclick="refocusCamera(event)" title="Tap anywhere to focus">
+        <video id="camVideo" playsinline muted autoplay></video>
+        <div id="camReticle" class="cam-reticle"></div>
+        <canvas id="trackOverlay"></canvas>
+        <div id="focusRing" class="focus-ring"></div>
+      </div>
+      <div class="zoom-pills">
+        <button type="button" class="zoom-pill active" data-zoom="1" onclick="setCameraZoom(1)">1x</button>
+        <button type="button" class="zoom-pill" data-zoom="2" onclick="setCameraZoom(2)">2x</button>
+        <button type="button" class="zoom-pill" data-zoom="3" onclick="setCameraZoom(3)">3x</button>
+        <button type="button" class="zoom-pill" data-zoom="4" onclick="setCameraZoom(4)">4x</button>
+      </div>
+    </div>
+
+    <!-- SINGLE CLEAN SCAN INPUT CARD -->
+    <div class="card">
+      <div class="input-meta">
+        <span id="inputHint">Scan or Type (No-Enter Auto-Scan Ready)</span>
+        <span id="focusDot" class="focus-dot ok" onclick="focusScanner()">🟢 Ready</span>
+      </div>
+
+      <div class="scan-row">
+        <input
+          type="text"
+          id="qrInput"
+          autocomplete="off"
+          autocorrect="off"
+          autocapitalize="characters"
+          spellcheck="false"
+          placeholder="Scan Shelf QR..."
+        >
+        <button type="button" class="save-btn" onclick="submitCurrentInput(false)">Save</button>
+      </div>
+
+      <div id="alertBox" class="alert-box"></div>
+
+      <div class="util-bar">
+        <button type="button" class="util-btn" onclick="enqueueUndo()">↩️ Undo</button>
+        <button type="button" id="beepBtn" class="util-btn on" onclick="toggleBeep()">🔊 Sound</button>
+        <button type="button" id="camQuickBtn" class="util-btn" onclick="triggerMacroPhotoFallback()" style="display:none;">📸 Photo</button>
+        <button type="button" id="phoneLinkBtn" class="util-btn" onclick="navigateTo('showPhoneConnectDialog')">📱 Phone</button>
+        <button type="button" class="util-btn export" onclick="navigateTo('showExportDialog')">📤 Export</button>
+      </div>
+    </div>
+
+    <!-- LIVE RECENT SCANS WITH AUTO-RETRY -->
+    <div class="card">
+      <div class="feed-head">
+        <span>Recent Scans</span>
+        <span id="syncTag" class="sync-tag">✅ Synced</span>
+      </div>
+      <div id="feedList" class="feed-list">
+        <div class="empty-feed">Scan a <strong>Shelf Location QR</strong> to start relocating items.</div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /* ======================================================================
+     * STATE & PERSISTENCE
+     * ====================================================================== */
+    var activeLocation = '';
+    var activeLocationDesc = '';
+    var knownLocationsMap = {};
+    var locationDescriptions = {};
+    var itemsIndex = {};
+    var shelfCounts = {};
+    var updatedCount = 0;
+
+    var beepEnabled = true;
+    var autoAskNextLoc = false;
+    var pendingWarningCode = '';
+
+    // Hardware scanner fast-burst tracker (auto-submits machine-speed Chromebook scans without Enter,
+    // while NEVER cutting off slow manual keyboard typing!)
+    var burstTimer = null;
+    var lastCharTs = 0;
+    var charIntervals = [];
+    var sawMultiCharChunk = false;
+    var prevValLen = 0;
+    var lastAutoSubmitTs = 0;
+
+    // Reliable FIFO Save Queue with automatic 1-time Wi-Fi retry + manual Retry button
+    var saveQueue = [];
+    var isProcessingQueue = false;
+    var localSeq = 0;
+    var sessionRows = [];
+
+    // Camera state
+    var isMobileDevice = false;
+    var liveCamActive = false;
+    var camStream = null;
+    var camVideoTrack = null;
+    var camLoopTimer = null;
+    var camDetectBusy = false;
+    var camCurrentZoom = 1;
+    var camHwZoom = false;
+    var camMinHwZoom = 1;
+    var camMaxHwZoom = 1;
+    var camTorchOn = false;
+    var camLastCode = '';
+    var camLastCodeTs = 0;
+    var nativeDetector = null;
+    var roiCanvas = null;
+    var trackClearTimer = null;
+    var camSupportsContinuousFocus = false;
+
+    var NAMED_AREAS_CLIENT = {
+      'PRODUCTION': { code: 'Production', desc: 'Assembly area', permanent: '0' },
+      'TBD': { code: 'TBD', desc: 'New Items not assigned to a location', permanent: '0' },
+      'INSPECTION': { code: 'Inspection', desc: 'Incoming Inspection Area', permanent: '0' },
+      'QUARANTINE': { code: 'Quarantine', desc: 'Non-conforming materials', permanent: '0' },
+      'LABELING': { code: 'Labeling', desc: 'Label Printing Area', permanent: '0' },
+      'MEZZANINE': { code: 'Mezzanine', desc: 'Mezzanine Storage', permanent: '1' },
+      'SHIPPING': { code: 'Shipping', desc: 'Shipping Area', permanent: '0' },
+      'RECEIVING': { code: 'Receiving', desc: 'Receiving Area', permanent: '0' }
+    };
+
+    function safeGetStorage(key, fallback) {
+      try {
+        var val = window.localStorage.getItem(key);
+        return val === null ? fallback : val;
+      } catch (e) {
+        return fallback;
+      }
+    }
+
+    function safeSetStorage(key, value) {
+      try {
+        window.localStorage.setItem(key, value);
+      } catch (e) {}
+    }
+
+    /* ======================================================================
+     * UNIVERSAL RPC (Google Apps Script OR Top-Level HTTPS fetch doPost)
+     * ====================================================================== */
+    var externalApiEndpoint = '';
+
+    function resolveExternalApiEndpoint() {
+      if (externalApiEndpoint) return externalApiEndpoint;
+      try {
+        var hash = window.location.hash || '';
+        var idm = hash.match(/(?:^|[#&])id=([^&]+)/);
+        if (idm && idm[1]) {
+          externalApiEndpoint = 'https://script.google.com/macros/s/' + decodeURIComponent(idm[1]) + '/exec';
+          safeSetStorage('mtl_qr_ext_api_url', externalApiEndpoint);
+          try {
+            if (window.history && history.replaceState) {
+              history.replaceState(null, '', window.location.pathname + window.location.search);
+            }
+          } catch (e2) {}
+          return externalApiEndpoint;
+        }
+        var hm = hash.match(/(?:^|[#&])api=([^&]+)/);
+        if (hm && hm[1]) {
+          externalApiEndpoint = decodeURIComponent(hm[1]);
+          safeSetStorage('mtl_qr_ext_api_url', externalApiEndpoint);
+          try {
+            if (window.history && history.replaceState) {
+              history.replaceState(null, '', window.location.pathname + window.location.search);
+            }
+          } catch (e3) {}
+          return externalApiEndpoint;
+        }
+      } catch (e) {}
+      externalApiEndpoint = safeGetStorage('mtl_qr_ext_api_url', '');
+      return externalApiEndpoint;
+    }
+
+    function hasNativeAppsScriptRuntime() {
+      return Boolean(window.google && google.script && google.script.run);
+    }
+
+    function runServerRpc(methodName, argsArray, onSuccess, onFailure) {
+      var args = Array.isArray(argsArray) ? argsArray : [];
+      if (hasNativeAppsScriptRuntime()) {
+        var runner = google.script.run
+          .withSuccessHandler(onSuccess || function() {})
+          .withFailureHandler(onFailure || function() {});
+        runner[methodName].apply(runner, args);
+        return;
+      }
+      var apiUrl = resolveExternalApiEndpoint();
+      if (!apiUrl) {
+        var entered = window.prompt('Paste your Google Sheet Web App URL (https://script.google.com/macros/s/.../exec):', '');
+        if (entered && entered.trim().indexOf('https://script.google.com/') === 0) {
+          externalApiEndpoint = entered.trim().split('?')[0];
+          safeSetStorage('mtl_qr_ext_api_url', externalApiEndpoint);
+          apiUrl = externalApiEndpoint;
+        } else {
+          if (onFailure) onFailure(new Error('No Google Sheet Web App URL configured.'));
+          return;
+        }
+      }
+      fetch(apiUrl, {
+        method: 'POST',
+        redirect: 'follow',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({ method: methodName, args: args })
+      })
+        .then(function(r) { return r.json(); })
+        .then(function(p) {
+          if (p && p.ok) {
+            if (onSuccess) onSuccess(p.result);
+          } else if (onFailure) {
+            onFailure(new Error((p && p.error) || 'Server error'));
+          }
+        })
+        .catch(function(err) {
+          if (onFailure) onFailure(err);
+        });
+    }
+
+    /* ======================================================================
+     * AUDIO FEEDBACK
+     * ====================================================================== */
+    var audioCtx = null;
+
+    function playTone(freq, offset, dur, type, vol) {
+      if (!beepEnabled) return;
+      try {
+        if (!audioCtx) {
+          var Ctx = window.AudioContext || window.webkitAudioContext;
+          if (Ctx) audioCtx = new Ctx();
+        }
+        if (!audioCtx) return;
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        var osc = audioCtx.createOscillator();
+        var gain = audioCtx.createGain();
+        osc.type = type || 'sine';
+        osc.frequency.setValueAtTime(freq, audioCtx.currentTime + offset);
+        gain.gain.setValueAtTime(vol || 0.16, audioCtx.currentTime + offset);
+        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + offset + dur);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start(audioCtx.currentTime + offset);
+        osc.stop(audioCtx.currentTime + offset + dur);
+      } catch (e) {}
+    }
+
+    function soundShelfSet() {
+      playTone(587.33, 0, 0.08, 'triangle', 0.18);
+      playTone(880.0, 0.08, 0.13, 'triangle', 0.2);
+    }
+    function soundItemScanned() {
+      playTone(1046.5, 0, 0.06, 'sine', 0.16);
+      playTone(1046.5, 0.08, 0.07, 'sine', 0.18);
+    }
+    function soundNextPrompt() {
+      playTone(659.25, 0, 0.07, 'sine', 0.13);
+      playTone(493.88, 0.08, 0.09, 'sine', 0.13);
+    }
+    function soundErrorBuzz() {
+      playTone(180.0, 0, 0.15, 'sawtooth', 0.18);
+      playTone(140.0, 0.16, 0.18, 'sawtooth', 0.18);
+    }
+
+    /* ======================================================================
+     * CLIENT-SIDE MTL LOCATION / ITEM CLASSIFIER (100% PARITY WITH Code.gs)
+     * ====================================================================== */
+    function normKey(s) {
+      return String(s == null ? '' : s).trim().replace(/\s+/g, ' ').toUpperCase();
+    }
+
+    function normalizeLocClient(code) {
+      var trimmed = String(code || '').trim();
+      var upper = trimmed.toUpperCase();
+      if (NAMED_AREAS_CLIENT[upper]) return NAMED_AREAS_CLIENT[upper].code;
+      return upper;
+    }
+
+    function matchesLocPatternClient(raw, isStep2, inItems) {
+      var upper = String(raw || '').trim().toUpperCase();
+      if (!upper) return false;
+      if (NAMED_AREAS_CLIENT[upper]) return true;
+      if (/^[A-Z]\d{2}-\d{2}[A-Z]?$/.test(upper)) return true;
+      if (/^R[A-Z]\d{0,2}-\d{2}[A-Z]?$/.test(upper)) return true;
+      if (/^Q\d{2}$/.test(upper)) return true;
+      if (!isStep2 && /^[A-Z]\d{2}$/.test(upper) && !inItems) return true;
+      return false;
+    }
+
+    function looksLikePartNumberClient(raw) {
+      var trimmed = String(raw || '').trim();
+      if (!trimmed) return false;
+      var upper = trimmed.toUpperCase();
+      if (matchesLocPatternClient(upper, false, false)) return false;
+      if (/^\d{2,}/.test(upper)) return true;
+      if (/^[0-9][0-9A-Z\- \/\.]{5,}$/.test(upper)) return true;
+      if ((upper.match(/-/g) || []).length >= 2) return true;
+      return false;
+    }
+
+    function inferLocMetaClient(code) {
+      var canonical = normalizeLocClient(code);
+      var upper = canonical.toUpperCase();
+      if (NAMED_AREAS_CLIENT[upper]) return NAMED_AREAS_CLIENT[upper];
+      if (locationDescriptions[upper]) {
+        return { code: canonical, desc: locationDescriptions[upper], permanent: '1' };
+      }
+      if (/^R[A-Z]\d{0,2}-\d{2}[A-Z]?$/.test(upper)) return { code: canonical, desc: 'Roller Racking Inventory', permanent: '1' };
+      if (/^[R-Z]\d{2}-\d{2}[A-Z]?$/.test(upper)) return { code: canonical, desc: 'Wire Inventory', permanent: '1' };
+      if (/^Q0[1-5](?:-\d{2})?$/.test(upper)) return { code: canonical, desc: 'Loom Inventory', permanent: '1' };
+      if (/^Q(?:0[6-9]|1\d)-\d{2}[A-Z]?$/.test(upper)) return { code: canonical, desc: 'Heat Shrink Inventory', permanent: '1' };
+      if (/^[A-P]\d{2}-\d{2}[A-Z]?$/.test(upper)) return { code: canonical, desc: 'Main Inventory', permanent: '1' };
+      return { code: canonical, desc: 'Main Inventory', permanent: '1' };
+    }
+
+    function classifyClient(rawText, forceAsLocation) {
+      var trimmed = String(rawText == null ? '' : rawText).trim();
+      if (!trimmed) {
+        return activeLocation ? { action: 'NEXT_LOCATION' } : { action: 'NOOP' };
+      }
+      var upper = trimmed.toUpperCase();
+      if (
+        upper === 'NEXT' ||
+        upper === 'NEXT LOC' ||
+        upper === 'NEXT LOCATION' ||
+        upper === 'SHELF FULL' ||
+        upper === 'CHANGE LOCATION'
+      ) {
+        return { action: 'NEXT_LOCATION' };
+      }
+      if (upper === 'UNDO') return { action: 'UNDO' };
+
+      if (/^(?:LOC|LOCATION)\s*:\s*(.+)$/i.test(trimmed)) {
+        var mL = trimmed.match(/^(?:LOC|LOCATION)\s*:\s*(.+)$/i);
+        var metaL = inferLocMetaClient(mL[1].trim());
+        return { action: 'LOCATION', code: metaL.code, meta: metaL };
+      }
+      if (/^(?:ITEM|PN)\s*:\s*(.+)$/i.test(trimmed)) {
+        var mI = trimmed.match(/^(?:ITEM|PN)\s*:\s*(.+)$/i);
+        var itm = mI[1].trim();
+        return activeLocation ? { action: 'ITEM', code: itm } : { action: 'WARNING', code: itm };
+      }
+
+      var nk = normKey(trimmed);
+      var inItems = Boolean(itemsIndex[nk]);
+      var inKnownLocs = Boolean(knownLocationsMap[nk]);
+      var knownLocOnly = inKnownLocs && !inItems;
+
+      if (!activeLocation) {
+        if (forceAsLocation) {
+          var metaF = inferLocMetaClient(trimmed);
+          return { action: 'LOCATION', code: metaF.code, meta: metaF };
+        }
+        if (matchesLocPatternClient(trimmed, false, inItems) || knownLocOnly) {
+          var metaS1 = inferLocMetaClient(trimmed);
+          return { action: 'LOCATION', code: metaS1.code, meta: metaS1 };
+        }
+        if (inItems || looksLikePartNumberClient(trimmed)) {
+          return { action: 'WARNING', code: trimmed };
+        }
+        var metaC = inferLocMetaClient(trimmed);
+        return { action: 'LOCATION', code: metaC.code, meta: metaC };
+      }
+
+      if (matchesLocPatternClient(trimmed, true, inItems) || knownLocOnly) {
+        var metaN = inferLocMetaClient(trimmed);
+        return { action: 'LOCATION', code: metaN.code, meta: metaN };
+      }
+
+      return { action: 'ITEM', code: trimmed };
+    }
+
+    /* ======================================================================
+     * UI RENDERING & FOCUS
+     * ====================================================================== */
+    function focusScanner() {
+      if (isMobileDevice || liveCamActive) return;
+      var inp = document.getElementById('qrInput');
+      if (inp) inp.focus();
+    }
+
+    function updateBannerUI() {
+      var banner = document.getElementById('stepBanner');
+      var badge = document.getElementById('stepBadge');
+      var title = document.getElementById('bannerTitle');
+      var sub = document.getElementById('bannerSub');
+      var nextBtn = document.getElementById('nextShelfBtn');
+      var qrInput = document.getElementById('qrInput');
+      var nativeBtn = document.getElementById('nativeCamBtn');
+
+      document.getElementById('batchPill').textContent =
+        updatedCount + (updatedCount === 1 ? ' item updated' : ' items updated');
+
+      document.getElementById('modeMultiBtn').className = autoAskNextLoc ? 'mode-opt' : 'mode-opt active';
+      document.getElementById('modeSingleBtn').className = autoAskNextLoc ? 'mode-opt active' : 'mode-opt';
+
+      if (!activeLocation) {
+        banner.className = 'banner step-1';
+        badge.innerHTML = 'STEP 1 &bull; LOCATION';
+        title.textContent = 'Scan Shelf Location QR';
+        sub.textContent = 'Scan shelf first (e.g. B01-02, RA01-03, Q01).';
+        nextBtn.style.display = 'none';
+        qrInput.className = '';
+        qrInput.placeholder = 'Scan Shelf QR...';
+        if (nativeBtn) {
+          nativeBtn.textContent = hasNativeAppsScriptRuntime()
+            ? '📸 Scan Shelf Location QR (Camera)'
+            : '📷 Tap to Start Live Tracking Camera';
+        }
+      } else {
+        var cnt = shelfCounts[activeLocation.toUpperCase()] || 0;
+        banner.className = 'banner step-2';
+        badge.innerHTML = 'STEP 2 &bull; SCAN ITEMS';
+        title.textContent = 'SHELF: ' + activeLocation;
+        sub.textContent =
+          activeLocationDesc + ' • ' + cnt + (cnt === 1 ? ' item' : ' items') +
+          (autoAskNextLoc ? ' • Auto-asks next shelf' : ' • Scan items or Next Shelf QR');
+        nextBtn.style.display = 'inline-flex';
+        qrInput.className = 'item-mode';
+        qrInput.placeholder = 'Scan Item QR (or Next Shelf QR)...';
+        if (nativeBtn) {
+          nativeBtn.textContent = hasNativeAppsScriptRuntime()
+            ? '📸 Scan Item QR for ' + activeLocation + ' (Camera)'
+            : '📷 Tap to Start Live Tracking Camera';
+        }
+      }
+    }
+
+    function showAlert(text, isWarn) {
+      var box = document.getElementById('alertBox');
+      box.className = isWarn ? 'alert-box alert-warn' : 'alert-box alert-ok';
+      box.textContent = text;
+      box.style.display = 'block';
+    }
+
+    function hideAlert() {
+      document.getElementById('alertBox').style.display = 'none';
+      pendingWarningCode = '';
+    }
+
+    function showWarningGuard(scannedCode) {
+      pendingWarningCode = scannedCode;
+      var box = document.getElementById('alertBox');
+      box.className = 'alert-box alert-warn';
+      box.innerHTML = '';
+      var msg = document.createElement('div');
+      msg.textContent = '⚠️ "' + scannedCode + '" looks like an Item No. — scan a Shelf Location QR first!';
+      box.appendChild(msg);
+
+      var act = document.createElement('div');
+      act.className = 'alert-actions';
+      var b1 = document.createElement('button');
+      b1.type = 'button';
+      b1.className = 'alert-btn';
+      b1.textContent = 'Use "' + scannedCode + '" as Shelf Anyway';
+      b1.onclick = function() {
+        var c = pendingWarningCode;
+        hideAlert();
+        if (c) handleScanSubmission(c, true);
+      };
+      var b2 = document.createElement('button');
+      b2.type = 'button';
+      b2.className = 'alert-btn';
+      b2.textContent = 'Dismiss';
+      b2.onclick = function() { hideAlert(); focusScanner(); };
+      act.appendChild(b1);
+      act.appendChild(b2);
+      box.appendChild(act);
+      box.style.display = 'block';
+    }
+
+    function renderFeed() {
+      var list = document.getElementById('feedList');
+      if (sessionRows.length === 0) {
+        list.innerHTML = '<div class="empty-feed">Scan a <strong>Shelf Location QR</strong> to start relocating items.</div>';
+        return;
+      }
+      list.innerHTML = '';
+      for (var i = 0; i < sessionRows.length; i++) {
+        var r = sessionRows[i];
+        var div = document.createElement('div');
+        div.className = r.state === 'UNDONE' ? 'scan-item undone' : 'scan-item';
+
+        var left = document.createElement('div');
+        left.className = 'scan-left';
+
+        var codeLine = document.createElement('div');
+        codeLine.className = 'scan-code';
+        codeLine.textContent = r.item + ' ';
+        var locChip = document.createElement('span');
+        locChip.className = 'loc-chip';
+        locChip.textContent = (r.previousLocation ? r.previousLocation + ' → ' : '→ ') + r.newLocation;
+        codeLine.appendChild(locChip);
+        left.appendChild(codeLine);
+
+        if (r.description) {
+          var sub = document.createElement('div');
+          sub.className = 'scan-sub';
+          sub.textContent = r.description;
+          left.appendChild(sub);
+        }
+        div.appendChild(left);
+
+        if (r.state === 'ERROR') {
+          var rBtn = document.createElement('button');
+          rBtn.type = 'button';
+          rBtn.className = 'retry-btn';
+          rBtn.textContent = '🔄 Retry';
+          rBtn.title = r.errorMsg || 'Tap to retry saving';
+          (function(rowObj) {
+            rBtn.onclick = function() { retryFailedRow(rowObj.localId); };
+          })(r);
+          div.appendChild(rBtn);
+        } else {
+          var st = document.createElement('span');
+          if (r.state === 'SAVING') {
+            st.className = 'status-chip st-saving';
+            st.textContent = '⏳ Saving';
+          } else if (r.state === 'UPDATED') {
+            st.className = 'status-chip st-updated';
+            st.textContent = '✅ Moved';
+          } else if (r.state === 'UNDONE') {
+            st.className = 'status-chip st-undone';
+            st.textContent = '↩️ Undone';
+          } else {
+            st.className = 'status-chip st-saved';
+            st.textContent = '✅ Saved';
+          }
+          div.appendChild(st);
+        }
+        list.appendChild(div);
+      }
+    }
+
+    function updateSyncTag() {
+      var tag = document.getElementById('syncTag');
+      var pending = saveQueue.length + (isProcessingQueue ? 1 : 0);
+      if (pending > 0) {
+        tag.className = 'sync-tag busy';
+        tag.textContent = '⏳ Saving ' + pending + '...';
+      } else {
+        tag.className = 'sync-tag';
+        tag.textContent = '✅ Synced';
+      }
+    }
+
+    /* ======================================================================
+     * CORE RELOCATION & RETRYABLE FIFO QUEUE
+     * ====================================================================== */
+    function setActiveShelf(locCode, meta) {
+      var resolved = meta || inferLocMetaClient(locCode);
+      activeLocation = resolved.code;
+      activeLocationDesc = resolved.desc;
+      knownLocationsMap[normKey(activeLocation)] = activeLocation;
+      locationDescriptions[activeLocation.toUpperCase()] = activeLocationDesc;
+      hideAlert();
+      soundShelfSet();
+      updateBannerUI();
+      focusScanner();
+    }
+
+    function triggerNextLocation(source) {
+      if (!activeLocation && source === 'EMPTY_ENTER') return;
+      activeLocation = '';
+      activeLocationDesc = '';
+      hideAlert();
+      soundNextPrompt();
+      updateBannerUI();
+      focusScanner();
+    }
+
+    function setAutoAskMode(singleItemMode) {
+      autoAskNextLoc = Boolean(singleItemMode);
+      safeSetStorage('mtl_qr_auto_next_loc', autoAskNextLoc ? '1' : '0');
+      updateBannerUI();
+      focusScanner();
+    }
+
+    function handleScanSubmission(rawValue, forceAsLocation) {
+      var decision = classifyClient(rawValue, Boolean(forceAsLocation));
+      if (decision.action === 'NOOP') { focusScanner(); return; }
+      if (decision.action === 'NEXT_LOCATION') { triggerNextLocation('COMMAND'); return; }
+      if (decision.action === 'UNDO') { enqueueUndo(); return; }
+      if (decision.action === 'WARNING') {
+        soundErrorBuzz();
+        showWarningGuard(decision.code);
+        focusScanner();
+        return;
+      }
+      if (decision.action === 'LOCATION') {
+        setActiveShelf(decision.code, decision.meta);
+        return;
+      }
+
+      if (decision.action === 'ITEM') {
+        var targetShelf = activeLocation;
+        var itemCode = decision.code;
+        var nk = normKey(itemCode);
+        var known = itemsIndex[nk];
+
+        // Client-side duplicate shield: already on this exact shelf in this batch!
+        if (known && known.inBatch && String(known.location || '').toUpperCase() === targetShelf.toUpperCase()) {
+          soundItemScanned();
+          showAlert('✓ ' + (known.item || itemCode) + ' is already assigned to ' + targetShelf + '.', false);
+          if (autoAskNextLoc) {
+            activeLocation = '';
+            activeLocationDesc = '';
+            updateBannerUI();
+          }
+          focusScanner();
+          return;
+        }
+
+        hideAlert();
+        soundItemScanned();
+
+        localSeq++;
+        var rowId = 'q_' + localSeq;
+        var prevLoc = known ? known.location : '';
+        var displayItem = known ? known.item : itemCode;
+        var wasInBatch = Boolean(known && known.inBatch);
+
+        if (!wasInBatch) {
+          updatedCount++;
+        } else if (prevLoc) {
+          var oldU = prevLoc.toUpperCase();
+          if (shelfCounts[oldU] > 0) shelfCounts[oldU]--;
+        }
+        var tgtU = targetShelf.toUpperCase();
+        shelfCounts[tgtU] = (shelfCounts[tgtU] || 0) + 1;
+
+        itemsIndex[nk] = {
+          item: displayItem,
+          location: targetShelf,
+          description: known ? known.description : '',
+          qtyOnHand: known ? known.qtyOnHand : '0.0000',
+          um: known ? known.um : 'EA',
+          inMaster: Boolean(known && known.inMaster),
+          inBatch: true
+        };
+
+        sessionRows.unshift({
+          localId: rowId,
+          scanNumber: '',
+          item: displayItem,
+          description: known ? known.description : '',
+          previousLocation: prevLoc,
+          newLocation: targetShelf,
+          state: 'SAVING',
+          errorMsg: ''
+        });
+        if (sessionRows.length > 35) sessionRows.pop();
+
+        if (autoAskNextLoc) {
+          activeLocation = '';
+          activeLocationDesc = '';
+        }
+
+        updateBannerUI();
+        renderFeed();
+
+        saveQueue.push({
+          type: 'RELOCATE',
+          localId: rowId,
+          itemCode: itemCode,
+          targetShelf: targetShelf,
+          retriesLeft: 1
+        });
+        updateSyncTag();
+        drainSaveQueue();
+      }
+    }
+
+    function retryFailedRow(localId) {
+      for (var i = 0; i < sessionRows.length; i++) {
+        if (sessionRows[i].localId === localId) {
+          sessionRows[i].state = 'SAVING';
+          sessionRows[i].errorMsg = '';
+          renderFeed();
+          saveQueue.push({
+            type: 'RELOCATE',
+            localId: localId,
+            itemCode: sessionRows[i].item,
+            targetShelf: sessionRows[i].newLocation,
+            retriesLeft: 1
+          });
+          updateSyncTag();
+          drainSaveQueue();
+          return;
+        }
+      }
+    }
+
+    function enqueueUndo() {
+      hideAlert();
+      saveQueue.push({ type: 'UNDO' });
+      updateSyncTag();
+      drainSaveQueue();
+      focusScanner();
+    }
+
+    function drainSaveQueue() {
+      if (isProcessingQueue || saveQueue.length === 0) {
+        updateSyncTag();
+        return;
+      }
+      isProcessingQueue = true;
+      updateSyncTag();
+      var job = saveQueue.shift();
+
+      if (job.type === 'RELOCATE') {
+        runServerRpc(
+          'relocateItem',
+          [job.itemCode, job.targetShelf, {}],
+          function(res) {
+            for (var i = 0; i < sessionRows.length; i++) {
+              if (sessionRows[i].localId === job.localId) {
+                sessionRows[i].scanNumber = String(res.scanNumber || '');
+                sessionRows[i].item = res.item || sessionRows[i].item;
+                sessionRows[i].description = res.description || sessionRows[i].description;
+                sessionRows[i].previousLocation = res.previousLocation || '';
+                sessionRows[i].newLocation = res.newLocation || job.targetShelf;
+                sessionRows[i].state = res.upsertAction === 'UPDATED_IN_PLACE' ? 'UPDATED' : 'SAVED';
+                break;
+              }
+            }
+            if (typeof res.updatedCount === 'number') updatedCount = res.updatedCount;
+            if (res.newLocation && typeof res.shelfItemCount === 'number') {
+              shelfCounts[res.newLocation.toUpperCase()] = res.shelfItemCount;
+            }
+            updateBannerUI();
+            renderFeed();
+            isProcessingQueue = false;
+            drainSaveQueue();
+          },
+          function(err) {
+            // Auto-retry once after 1.2s on transient Wi-Fi / LockService hiccup
+            if (job.retriesLeft > 0) {
+              job.retriesLeft--;
+              saveQueue.unshift(job);
+              setTimeout(function() {
+                isProcessingQueue = false;
+                drainSaveQueue();
+              }, 1200);
+              return;
+            }
+            soundErrorBuzz();
+            var errMsg = err && err.message ? err.message : String(err);
+            for (var i = 0; i < sessionRows.length; i++) {
+              if (sessionRows[i].localId === job.localId) {
+                sessionRows[i].state = 'ERROR';
+                sessionRows[i].errorMsg = errMsg;
+                break;
+              }
+            }
+            showAlert('Wi-Fi/Save error for ' + job.itemCode + ' — tap 🔄 Retry on the row below.', true);
+            renderFeed();
+            isProcessingQueue = false;
+            drainSaveQueue();
+          }
+        );
+      } else if (job.type === 'UNDO') {
+        runServerRpc(
+          'undoLastScan',
+          [],
+          function(res) {
+            if (!res || !res.success) {
+              soundErrorBuzz();
+              showAlert((res && res.message) || 'Nothing left to undo.', true);
+            } else {
+              soundNextPrompt();
+              updatedCount = typeof res.updatedCount === 'number' ? res.updatedCount : updatedCount;
+              if (res.shelfCounts) shelfCounts = res.shelfCounts;
+              var nk = normKey(res.item);
+              if (itemsIndex[nk]) {
+                if (res.hadEarlierBatchScan) {
+                  itemsIndex[nk].location = res.revertedToLocation;
+                  itemsIndex[nk].inBatch = true;
+                } else if (itemsIndex[nk].inMaster) {
+                  itemsIndex[nk].location = res.revertedToLocation;
+                  itemsIndex[nk].inBatch = false;
+                } else {
+                  delete itemsIndex[nk];
+                }
+              }
+              for (var i = 0; i < sessionRows.length; i++) {
+                if (
+                  sessionRows[i].state !== 'UNDONE' &&
+                  (String(sessionRows[i].scanNumber) === String(res.undoneScanNumber) ||
+                    normKey(sessionRows[i].item) === nk)
+                ) {
+                  sessionRows[i].state = 'UNDONE';
+                  break;
+                }
+              }
+              showAlert('↩️ Undid ' + res.item + '.', false);
+              updateBannerUI();
+              renderFeed();
+            }
+            isProcessingQueue = false;
+            drainSaveQueue();
+          },
+          function(err) {
+            soundErrorBuzz();
+            showAlert('Undo failed: ' + (err && err.message ? err.message : String(err)), true);
+            isProcessingQueue = false;
+            drainSaveQueue();
+          }
+        );
+      }
+    }
+
+    /* ======================================================================
+     * PHONE CAMERA (NATIVE 12MP MACRO PHOTO + LIVE VIDEO ON TOP-LEVEL HOST)
+     * ====================================================================== */
+    function getNativeDetector() {
+      if (nativeDetector !== null) return nativeDetector || null;
+      if (typeof window.BarcodeDetector === 'function') {
+        try {
+          nativeDetector = new window.BarcodeDetector({
+            formats: ['qr_code', 'data_matrix', 'code_128', 'code_39', 'aztec', 'pdf417']
+          });
+          return nativeDetector;
+        } catch (e) {}
+      }
+      nativeDetector = false;
+      return null;
+    }
+
+    function decodeWithJsQr(canvas, ctx, w, h) {
+      if (typeof window.jsQR !== 'function') return '';
+      try {
+        var imgData = ctx.getImageData(0, 0, w, h);
+        var hit = window.jsQR(imgData.data, w, h, { inversionAttempts: 'attemptBoth' });
+        return hit && hit.data ? String(hit.data).trim() : '';
+      } catch (e) {
+        return '';
+      }
+    }
+
+    function onCameraDecoded(rawVal) {
+      var val = String(rawVal || '').replace(/[\r\n\t]+/g, '').trim();
+      if (!val) return;
+      var now = Date.now();
+      if (liveCamActive && val === camLastCode && (now - camLastCodeTs < 1800)) return;
+      camLastCode = val;
+      camLastCodeTs = now;
+      if (navigator.vibrate) { try { navigator.vibrate(55); } catch (e) {} }
+      handleScanSubmission(val, false);
+    }
+
+    function triggerMacroPhotoFallback() {
+      var inp = document.getElementById('macroPhotoInput');
+      if (inp) { inp.value = ''; inp.click(); }
+    }
+
+    function handleMacroPhotoFile(fileInput) {
+      var file = fileInput && fileInput.files ? fileInput.files[0] : null;
+      if (!file) return;
+      showAlert('Reading QR from photo...', false);
+
+      var reader = new FileReader();
+      reader.onload = function(ev) {
+        var img = new Image();
+        img.onload = function() {
+          var makeCrop = function(frac, maxPx) {
+            var sw = Math.max(1, Math.round(img.width * frac));
+            var sh = Math.max(1, Math.round(img.height * frac));
+            var sx = Math.max(0, Math.round((img.width - sw) / 2));
+            var sy = Math.max(0, Math.round((img.height - sh) / 2));
+            var sc = Math.min(1, maxPx / Math.max(sw, sh));
+            var dw = Math.max(1, Math.round(sw * sc));
+            var dh = Math.max(1, Math.round(sh * sc));
+            var c = document.createElement('canvas');
+            c.width = dw;
+            c.height = dh;
+            var ctx = c.getContext('2d', { willReadFrequently: true });
+            ctx.drawImage(img, sx, sy, sw, sh, 0, 0, dw, dh);
+            return { canvas: c, ctx: ctx, w: dw, h: dh };
+          };
+          var crops = [makeCrop(0.32, 1400), makeCrop(0.58, 1600), makeCrop(1.0, 2000)];
+
+          var tryJsQr = function() {
+            for (var i = 0; i < crops.length; i++) {
+              var hit = decodeWithJsQr(crops[i].canvas, crops[i].ctx, crops[i].w, crops[i].h);
+              if (hit) { camLastCode = ''; onCameraDecoded(hit); return; }
+            }
+            soundErrorBuzz();
+            showAlert('Could not read QR — zoom in (2x) in your camera so the QR is sharp and centered, then retry.', true);
+          };
+
+          var det = getNativeDetector();
+          if (det) {
+            det.detect(crops[2].canvas)
+              .then(function(r1) {
+                if (r1 && r1.length > 0 && r1[0].rawValue) { camLastCode = ''; onCameraDecoded(r1[0].rawValue); return null; }
+                return det.detect(crops[0].canvas);
+              })
+              .then(function(r2) {
+                if (r2 === null) return;
+                if (r2 && r2.length > 0 && r2[0].rawValue) { camLastCode = ''; onCameraDecoded(r2[0].rawValue); return; }
+                tryJsQr();
+              })
+              .catch(tryJsQr);
+          } else {
+            tryJsQr();
+          }
+        };
+        img.src = ev.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function clearTrackingOverlay() {
+      var overlay = document.getElementById('trackOverlay');
+      if (!overlay) return;
+      var octx = overlay.getContext('2d');
+      if (octx) octx.clearRect(0, 0, overlay.width, overlay.height);
+    }
+
+    function drawTrackingOverlay(codes, vw, vh) {
+      var overlay = document.getElementById('trackOverlay');
+      var viewport = document.getElementById('camViewport');
+      if (!overlay || !viewport || !vw || !vh) return;
+
+      var rect = viewport.getBoundingClientRect();
+      var dw = Math.max(1, Math.round(rect.width));
+      var dh = Math.max(1, Math.round(rect.height));
+      if (overlay.width !== dw || overlay.height !== dh) {
+        overlay.width = dw;
+        overlay.height = dh;
+      }
+
+      var octx = overlay.getContext('2d');
+      if (!octx) return;
+      octx.clearRect(0, 0, dw, dh);
+      if (!codes || !codes.length) return;
+
+      var scale = Math.max(dw / vw, dh / vh);
+      var offsetX = (dw - vw * scale) / 2;
+      var offsetY = (dh - vh * scale) / 2;
+
+      octx.save();
+      octx.lineWidth = 3.5;
+      octx.strokeStyle = '#43e97b';
+      octx.fillStyle = 'rgba(67, 233, 123, 0.16)';
+      octx.lineJoin = 'round';
+
+      for (var i = 0; i < codes.length; i++) {
+        var c = codes[i];
+        if (c && Array.isArray(c.cornerPoints) && c.cornerPoints.length >= 4) {
+          octx.beginPath();
+          for (var p = 0; p < c.cornerPoints.length; p++) {
+            var px = c.cornerPoints[p].x * scale + offsetX;
+            var py = c.cornerPoints[p].y * scale + offsetY;
+            if (p === 0) octx.moveTo(px, py);
+            else octx.lineTo(px, py);
+          }
+          octx.closePath();
+          octx.fill();
+          octx.stroke();
+
+          octx.fillStyle = '#38f9d7';
+          for (var q = 0; q < c.cornerPoints.length; q++) {
+            var qx = c.cornerPoints[q].x * scale + offsetX;
+            var qy = c.cornerPoints[q].y * scale + offsetY;
+            octx.beginPath();
+            octx.arc(qx, qy, 5, 0, Math.PI * 2);
+            octx.fill();
+          }
+          octx.fillStyle = 'rgba(67, 233, 123, 0.16)';
+        } else if (c && c.boundingBox) {
+          var bb = c.boundingBox;
+          var rx = bb.x * scale + offsetX;
+          var ry = bb.y * scale + offsetY;
+          var rw = bb.width * scale;
+          var rh = bb.height * scale;
+          octx.fillRect(rx, ry, rw, rh);
+          octx.strokeRect(rx, ry, rw, rh);
+        }
+      }
+      octx.restore();
+
+      if (trackClearTimer) clearTimeout(trackClearTimer);
+      trackClearTimer = setTimeout(clearTrackingOverlay, 350);
+    }
+
+    function refocusCamera(ev) {
+      var viewport = document.getElementById('camViewport');
+      var ring = document.getElementById('focusRing');
+      if (!viewport) return;
+      var rect = viewport.getBoundingClientRect();
+      var x = ev && typeof ev.clientX === 'number' ? (ev.clientX - rect.left) : (rect.width / 2);
+      var y = ev && typeof ev.clientY === 'number' ? (ev.clientY - rect.top) : (rect.height / 2);
+
+      if (ring) {
+        ring.style.left = Math.round(x) + 'px';
+        ring.style.top = Math.round(y) + 'px';
+        ring.className = 'focus-ring';
+        void ring.offsetWidth;
+        ring.className = 'focus-ring active';
+      }
+
+      if (!camVideoTrack || !camVideoTrack.applyConstraints) return;
+      var nx = Math.max(0.05, Math.min(0.95, x / Math.max(1, rect.width)));
+      var ny = Math.max(0.05, Math.min(0.95, y / Math.max(1, rect.height)));
+      try {
+        camVideoTrack.applyConstraints({
+          advanced: [{ focusMode: 'single-shot', pointsOfInterest: [{ x: nx, y: ny }] }]
+        }).catch(function() {
+          if (camSupportsContinuousFocus) {
+            camVideoTrack.applyConstraints({ advanced: [{ focusMode: 'continuous' }] }).catch(function() {});
+          }
+        });
+        if (camSupportsContinuousFocus) {
+          setTimeout(function() {
+            if (camVideoTrack && liveCamActive) {
+              camVideoTrack.applyConstraints({ advanced: [{ focusMode: 'continuous' }] }).catch(function() {});
+            }
+          }, 650);
+        }
+      } catch (e) {}
+    }
+
+    function startLiveCameraIfTopLevel() {
+      if (hasNativeAppsScriptRuntime() || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        return;
+      }
+      if (liveCamActive && camStream) return;
+      navigator.mediaDevices.getUserMedia({
+        audio: false,
+        video: { facingMode: { ideal: 'environment' }, width: { ideal: 1920 }, height: { ideal: 1080 } }
+      }).then(function(stream) {
+        camStream = stream;
+        camVideoTrack = stream.getVideoTracks()[0] || null;
+        var video = document.getElementById('camVideo');
+        video.srcObject = stream;
+        video.play().catch(function() {});
+        liveCamActive = true;
+        camSupportsContinuousFocus = false;
+        document.getElementById('liveCamCard').style.display = 'flex';
+        document.getElementById('nativeCamBtn').style.display = 'none';
+
+        if (camVideoTrack && camVideoTrack.getCapabilities) {
+          try {
+            var caps = camVideoTrack.getCapabilities() || {};
+            if (caps.zoom && caps.zoom.max > 1) {
+              camHwZoom = true;
+              camMinHwZoom = caps.zoom.min || 1;
+              camMaxHwZoom = caps.zoom.max;
+            }
+            if (caps.torch) document.getElementById('torchBtn').style.display = 'inline-flex';
+            if (Array.isArray(caps.focusMode) && caps.focusMode.indexOf('continuous') !== -1) {
+              camSupportsContinuousFocus = true;
+              camVideoTrack.applyConstraints({ advanced: [{ focusMode: 'continuous' }] }).catch(function() {});
+            }
+          } catch (e) {}
+        }
+        camLoopTimer = setInterval(liveCameraTick, 120);
+      }).catch(function(err) {
+        var btn = document.getElementById('nativeCamBtn');
+        if (btn) {
+          btn.style.display = 'inline-flex';
+          btn.textContent = '📷 Tap to Start Live Tracking Camera';
+          btn.onclick = startLiveCameraIfTopLevel;
+        }
+        if (err && (err.name === 'NotAllowedError' || err.name === 'PermissionDeniedError')) {
+          showAlert('Camera permission needed — tap "Allow" when prompted (or tap the lock icon in your address bar).', true);
+        }
+      });
+    }
+
+    function stopLiveCamera() {
+      if (camLoopTimer) { clearInterval(camLoopTimer); camLoopTimer = null; }
+      if (trackClearTimer) { clearTimeout(trackClearTimer); trackClearTimer = null; }
+      clearTrackingOverlay();
+      if (camStream) {
+        camStream.getTracks().forEach(function(t) { try { t.stop(); } catch (e) {} });
+      }
+      camStream = null;
+      camVideoTrack = null;
+      liveCamActive = false;
+      document.getElementById('liveCamCard').style.display = 'none';
+      if (isMobileDevice || !hasNativeAppsScriptRuntime()) {
+        var btn = document.getElementById('nativeCamBtn');
+        if (btn) btn.style.display = 'inline-flex';
+      }
+    }
+
+    function setCameraZoom(z) {
+      camCurrentZoom = z;
+      var pills = document.querySelectorAll('.zoom-pill[data-zoom]');
+      for (var i = 0; i < pills.length; i++) {
+        pills[i].className = parseFloat(pills[i].getAttribute('data-zoom')) === z ? 'zoom-pill active' : 'zoom-pill';
+      }
+      var video = document.getElementById('camVideo');
+      var overlay = document.getElementById('trackOverlay');
+      var cssTransform = 'scale(1)';
+      if (camVideoTrack && camHwZoom) {
+        var hw = Math.min(camMaxHwZoom, Math.max(camMinHwZoom, z));
+        camVideoTrack.applyConstraints({ advanced: [{ zoom: hw }] }).catch(function() {});
+        cssTransform = 'scale(' + (z > hw ? (z / hw).toFixed(2) : 1) + ')';
+      } else {
+        cssTransform = 'scale(' + z + ')';
+      }
+      if (video) video.style.transform = cssTransform;
+      if (overlay) overlay.style.transform = cssTransform;
+    }
+
+    function toggleTorch() {
+      if (!camVideoTrack) return;
+      camTorchOn = !camTorchOn;
+      camVideoTrack.applyConstraints({ advanced: [{ torch: camTorchOn }] }).catch(function() {});
+      var btn = document.getElementById('torchBtn');
+      btn.className = camTorchOn ? 'zoom-pill active' : 'zoom-pill';
+    }
+
+    function liveCameraTick() {
+      if (!liveCamActive || camDetectBusy) return;
+      var video = document.getElementById('camVideo');
+      if (!video || video.readyState < 2 || !video.videoWidth) return;
+      camDetectBusy = true;
+
+      var vw = video.videoWidth, vh = video.videoHeight;
+      var crop = Math.max(200, Math.min(560, Math.round(Math.min(vw, vh) * 0.56)));
+      var cropX = Math.round((vw - crop) / 2);
+      var cropY = Math.round((vh - crop) / 2);
+
+      function runCenterCropFallback(detRef) {
+        if (!roiCanvas) roiCanvas = document.createElement('canvas');
+        roiCanvas.width = crop;
+        roiCanvas.height = crop;
+        var ctx = roiCanvas.getContext('2d', { willReadFrequently: true });
+        ctx.drawImage(video, cropX, cropY, crop, crop, 0, 0, crop, crop);
+
+        if (detRef) {
+          detRef.detect(roiCanvas).then(function(cropCodes) {
+            if (cropCodes && cropCodes.length > 0 && cropCodes[0].rawValue) {
+              var mapped = cropCodes.map(function(c) {
+                var pts = Array.isArray(c.cornerPoints)
+                  ? c.cornerPoints.map(function(p) { return { x: p.x + cropX, y: p.y + cropY }; })
+                  : null;
+                var bb = c.boundingBox
+                  ? { x: c.boundingBox.x + cropX, y: c.boundingBox.y + cropY, width: c.boundingBox.width, height: c.boundingBox.height }
+                  : null;
+                return { rawValue: c.rawValue, cornerPoints: pts, boundingBox: bb };
+              });
+              drawTrackingOverlay(mapped, vw, vh);
+              camDetectBusy = false;
+              onCameraDecoded(cropCodes[0].rawValue);
+              return;
+            }
+            var hit = decodeWithJsQr(roiCanvas, ctx, crop, crop);
+            if (hit) onCameraDecoded(hit);
+            camDetectBusy = false;
+          }).catch(function() { camDetectBusy = false; });
+        } else {
+          var hit2 = decodeWithJsQr(roiCanvas, ctx, crop, crop);
+          if (hit2) onCameraDecoded(hit2);
+          camDetectBusy = false;
+        }
+      }
+
+      var det = getNativeDetector();
+      if (det) {
+        // Pass 1: Full-frame native MLKit/Vision detection (tracks QR anywhere on screen!)
+        det.detect(video).then(function(codes) {
+          if (codes && codes.length > 0 && codes[0].rawValue) {
+            drawTrackingOverlay(codes, vw, vh);
+            camDetectBusy = false;
+            onCameraDecoded(codes[0].rawValue);
+            return;
+          }
+          // Pass 2: 1:1 native-pixel center crop for tiny QR codes
+          runCenterCropFallback(det);
+        }).catch(function() {
+          runCenterCropFallback(null);
+        });
+      } else {
+        runCenterCropFallback(null);
+      }
+    }
+
+    /* ======================================================================
+     * INPUT, HARDWARE SCANNER BURST ENGINE & UTILITIES
+     * ====================================================================== */
+    function resetBurst() {
+      if (burstTimer) { clearTimeout(burstTimer); burstTimer = null; }
+      lastCharTs = 0;
+      charIntervals = [];
+      sawMultiCharChunk = false;
+      prevValLen = 0;
+    }
+
+    function submitCurrentInput(fromAutoBurst) {
+      var inp = document.getElementById('qrInput');
+      resetBurst();
+      var val = inp.value;
+      inp.value = '';
+      focusScanner();
+      if (fromAutoBurst) lastAutoSubmitTs = Date.now();
+      handleScanSubmission(val, false);
+    }
+
+    function toggleBeep() {
+      beepEnabled = !beepEnabled;
+      safeSetStorage('mtl_qr_beep_enabled', beepEnabled ? '1' : '0');
+      var btn = document.getElementById('beepBtn');
+      btn.className = beepEnabled ? 'util-btn on' : 'util-btn';
+      btn.textContent = beepEnabled ? '🔊 Sound' : '🔇 Muted';
+      if (beepEnabled) soundItemScanned();
+      focusScanner();
+    }
+
+    function encodeUtf16LeWithBom(str) {
+      var buf = new Uint8Array(2 + str.length * 2);
+      buf[0] = 0xff; buf[1] = 0xfe;
+      for (var i = 0; i < str.length; i++) {
+        var code = str.charCodeAt(i);
+        buf[2 + i * 2] = code & 0xff;
+        buf[2 + i * 2 + 1] = (code >> 8) & 0xff;
+      }
+      return new Blob([buf], { type: 'text/csv;charset=utf-16le;' });
+    }
+
+    function downloadDirectExport() {
+      showAlert('Preparing SyteLine CSV export...', false);
+      runServerRpc('getUpdatedStockExport', ['syteline'], function(res) {
+        if (!res || !res.success) {
+          showAlert((res && res.error) || 'Export failed.', true);
+          return;
+        }
+        var blob = encodeUtf16LeWithBom(res.content);
+        var url = URL.createObjectURL(blob);
+        var a = document.createElement('a');
+        a.href = url;
+        a.download = res.filename || 'ToExcel_ItemStockroomLocations_Updated.csv';
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        setTimeout(function() { URL.revokeObjectURL(url); }, 2500);
+        showAlert('✅ Downloaded ' + res.rowCount + ' row(s).', false);
+      }, function(err) {
+        showAlert('Export error: ' + (err && err.message ? err.message : String(err)), true);
+      });
+    }
+
+    function navigateTo(serverFn) {
+      if (!hasNativeAppsScriptRuntime()) {
+        if (serverFn === 'showExportDialog') downloadDirectExport();
+        return;
+      }
+      var isSidebar = window.innerWidth <= 420;
+      google.script.run
+        .withSuccessHandler(function() {
+          if (!isSidebar && window.google && google.script && google.script.host && google.script.host.close) {
+            try { google.script.host.close(); } catch (e) {}
+          }
+        })
+        .withFailureHandler(function() {
+          if (serverFn === 'showExportDialog') downloadDirectExport();
+          else showAlert('Open this menu from your Chromebook Google Sheet.', false);
+        })[serverFn]();
+    }
+
+    document.addEventListener('DOMContentLoaded', function() {
+      beepEnabled = safeGetStorage('mtl_qr_beep_enabled', '1') !== '0';
+      autoAskNextLoc = safeGetStorage('mtl_qr_auto_next_loc', '0') === '1';
+      isMobileDevice = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent || '');
+
+      var beepBtn = document.getElementById('beepBtn');
+      beepBtn.className = beepEnabled ? 'util-btn on' : 'util-btn';
+      beepBtn.textContent = beepEnabled ? '🔊 Sound' : '🔇 Muted';
+
+      var nativeCamBtn = document.getElementById('nativeCamBtn');
+      if (!hasNativeAppsScriptRuntime()) {
+        // Standalone top-level HTTPS mode: wire button to live getUserMedia camera and auto-start on mobile
+        document.getElementById('phoneLinkBtn').style.display = 'none';
+        if (nativeCamBtn) {
+          nativeCamBtn.style.display = 'inline-flex';
+          nativeCamBtn.textContent = '📷 Tap to Start Live Tracking Camera';
+          nativeCamBtn.onclick = startLiveCameraIfTopLevel;
+        }
+        if (isMobileDevice) {
+          document.getElementById('inputHint').textContent = 'Or Type / Paste Code Manually';
+          startLiveCameraIfTopLevel();
+        }
+      } else if (isMobileDevice) {
+        // Phone mode inside Apps Script iframe: 1-Tap Native Macro Camera button (no broken video box)
+        document.getElementById('phoneLinkBtn').style.display = 'none';
+        if (nativeCamBtn) nativeCamBtn.style.display = 'inline-flex';
+        document.getElementById('inputHint').textContent = 'Or Type / Paste Code Manually';
+      }
+
+      updateBannerUI();
+
+      var qrInput = document.getElementById('qrInput');
+      var focusDot = document.getElementById('focusDot');
+
+      qrInput.addEventListener('keydown', function(e) {
+        if (e.key === 'Enter' || e.key === 'NumpadEnter' || e.keyCode === 13 || e.keyCode === 10) {
+          e.preventDefault();
+          if (qrInput.value.trim() === '' && (Date.now() - lastAutoSubmitTs < 450)) return;
+          submitCurrentInput(false);
+        } else if ((e.key === 'Tab' || e.keyCode === 9) && qrInput.value.trim().length > 0) {
+          e.preventDefault();
+          submitCurrentInput(false);
+        }
+      });
+
+      qrInput.addEventListener('paste', function() {
+        setTimeout(function() {
+          if (qrInput.value.trim().length > 0) submitCurrentInput(true);
+        }, 40);
+      });
+
+      qrInput.addEventListener('input', function() {
+        var raw = qrInput.value;
+        if (/[\r\n\t]/.test(raw)) {
+          resetBurst();
+          var cleaned = raw.replace(/[\r\n\t]+/g, '').trim();
+          qrInput.value = '';
+          lastAutoSubmitTs = Date.now();
+          if (cleaned) handleScanSubmission(cleaned, false);
+          focusScanner();
+          return;
+        }
+
+        if (burstTimer) { clearTimeout(burstTimer); burstTimer = null; }
+        var trimmed = raw.trim();
+        if (!trimmed) { resetBurst(); return; }
+
+        var now = Date.now();
+        var added = raw.length - prevValLen;
+        var dt = lastCharTs ? (now - lastCharTs) : 0;
+        if (added >= 3) sawMultiCharChunk = true;
+        if (dt > 0 && added > 0) charIntervals.push(dt / added);
+        lastCharTs = now;
+        prevValLen = raw.length;
+
+        var avgDt = 999;
+        if (charIntervals.length > 0) {
+          var sum = 0;
+          for (var i = 0; i < charIntervals.length; i++) sum += charIntervals[i];
+          avgDt = sum / charIntervals.length;
+        }
+
+        // ONLY auto-submit machine-speed hardware scanner bursts (<= 95ms/char or multi-char BLE chunk)
+        // Manual keyboard typing (> 95ms/char) NEVER cuts off mid-word — press Enter or tap Save!
+        var isHardwareBurst = sawMultiCharChunk || (charIntervals.length >= 2 && avgDt <= 95 && dt <= 160);
+        if (isHardwareBurst && trimmed.length >= 3 && !/[-:]$/.test(trimmed)) {
+          burstTimer = setTimeout(function() {
+            if (qrInput.value.trim().length >= 3) submitCurrentInput(true);
+          }, 280);
+        }
+      });
+
+      qrInput.addEventListener('focus', function() {
+        focusDot.className = 'focus-dot ok';
+        focusDot.textContent = '🟢 Ready';
+      });
+
+      qrInput.addEventListener('blur', function() {
+        focusDot.className = 'focus-dot off';
+        focusDot.textContent = '🟠 Tap Box';
+        if (isMobileDevice || liveCamActive) return;
+        setTimeout(function() {
+          var a = document.activeElement;
+          var t = a && a.tagName ? a.tagName.toUpperCase() : '';
+          var sel = window.getSelection ? String(window.getSelection()) : '';
+          if (t !== 'INPUT' && t !== 'BUTTON' && t !== 'SELECT' && !sel) qrInput.focus();
+        }, 60);
+      });
+
+      focusScanner();
+
+      runServerRpc('getScannerBootstrap', [], function(data) {
+        if (!data) return;
+        if (Array.isArray(data.knownLocations)) {
+          for (var i = 0; i < data.knownLocations.length; i++) {
+            knownLocationsMap[normKey(data.knownLocations[i])] = data.knownLocations[i];
+          }
+        }
+        if (data.locationDescriptions) locationDescriptions = data.locationDescriptions;
+        if (data.itemsIndex) itemsIndex = data.itemsIndex;
+        if (data.shelfCounts) shelfCounts = data.shelfCounts;
+        if (typeof data.updatedCount === 'number') updatedCount = data.updatedCount;
+        if (Array.isArray(data.recentScans) && sessionRows.length === 0) {
+          for (var s = 0; s < data.recentScans.length; s++) {
+            var rs = data.recentScans[s];
+            if (String(rs.status || '').toUpperCase() === 'ARCHIVED') continue;
+            sessionRows.push({
+              localId: 'hist_' + rs.scanNumber,
+              scanNumber: rs.scanNumber,
+              item: rs.item,
+              description: rs.description,
+              previousLocation: rs.previousLocation,
+              newLocation: rs.newLocation,
+              state: String(rs.status || '').toUpperCase() === 'UNDONE' ? 'UNDONE' : 'SAVED',
+              errorMsg: ''
+            });
+          }
+        }
+        updateBannerUI();
+        renderFeed();
+        focusScanner();
+      }, function(err) {
+        showAlert('Connection issue: ' + (err && err.message ? err.message : String(err)), true);
+      });
+    });
+  </script>
+</body>
+</html>
